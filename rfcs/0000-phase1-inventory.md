@@ -1,69 +1,78 @@
-# RFC 0000 — Phase 1 : inventaire des capacités du compilateur
+# RFC 0000 — Phase 1 : compiler capability inventory
 
-**Statut :** Draft
-**Date :** 3 décembre 2026
-**Compilateur testé :** `typr-cli 0.7.0`
-**Méthode :** compilation de types de test (`record`, union littérale, tableau) dans un projet jetable, lecture de `R/*.R`, `typr schema`, exécution sous R.
+**Status :** Draft
+**Date :** December 3, 2026
+**Compiler tested :** `typr-cli 0.7.0`
+**Method :** compilation of test types (`record`, literal union, array) in a disposable project, reading `R/*.R`, `typr schema`, execution under R.
 
-Ce document remplit le livrable de la Phase 1 du RFC : ce que TypR génère déjà, et l'écart avec ce que le RFC suppose.
+This document fulfills the Phase 1 RFC deliverable: what TypR already generates, and the gap with what the RFC assumes.
 
-## 1. Ce que le compilateur génère
+## 1. What the compiler generates
 
-Pour `@pub type User <- list { id: int, name: char, tags: [char] };` :
+For `@pub type User <- list { id: int, name: char, tags: [char] };` :
 
-| Artefact | Fichier | Rôle |
+| Artefact | File | Role |
 |---|---|---|
-| `User(id, name, tags, .spread = NULL)` | `R/main.R` | Constructeur. Passe par `as.User`. |
-| `as.User(x)` | `R/main.R` | Pose la classe `c("User","list")`, appelle `validate_User` puis le hook `validate()`. |
-| `validate_User(x)` | `R/main.R` | Validateur : champs requis, `inherits()` par champ, `anyNA()`. Retourne `x`. |
-| `validate(x, ...)` | `R/std.R` | Générique S3 (défaut : identité), hook utilisateur `validate.User`. |
-| `.typr_register_tags(...)` | `R/types.R` | Enregistre les tags de type (liste plate de noms, std inclus). |
-| `typr schema [--json]` | CLI | JSON versionné (`"version": 1`) des déclarations : `record`, `alias` + `enum`, `array`, champs imbriqués. |
+| `User(id, name, tags, .spread = NULL)` | `R/main.R` | Constructor. Passes through `as.User`. |
+| `as.User(x)` | `R/main.R` | Sets class `c("User","list")`, calls `validate_User` then the `validate()` hook. |
+| `validate_User(x)` | `R/main.R` | Validator: required fields, `inherits()` per field, `anyNA()`. Returns `x`. |
+| `validate(x, ...)` | `R/std.R` | S3 generic (default: identity), user hook `validate.User`. |
+| `.typr_register_tags(...)` | `R/types.R` | Registers type tags (flat list of names, std included). |
+| `typr schema [--json]` | CLI | Versioned JSON (`"version": 1`) of declarations : `record`, `alias` + `enum`, `array`, nested fields. |
 
-Le constructeur est déjà exporté pour les types `@pub`. Les autres constructions du compilateur utiles au RFC : `typr build --edge` (cas limites par type), `typr build --checked` (assertions aux frontières), `typr check`.
+The constructor is already exported for `@pub` types. Other compiler constructions useful to the RFC : `typr build --edge` (edge cases per type), `typr build --checked` (boundary assertions), `typr check`.
 
-## 2. Écarts avec les hypothèses du RFC
+## 2. Gaps with the RFC assumptions
 
-1. **Pas de fonction de coercion générée.** Le RFC (§1, §4.3) suppose des « fonctions de coercion générées ». Il n'existe que `as.User`, qui valide sans convertir : `as.User(list(id = "42", ...))` échoue (`field 'id' must be of class integer`). `coerce()` ne peut donc pas être un simple délégué : il faut soit une évolution du compilateur, soit une règle de coercion décrite dans le schéma.
-2. **Pas de registre des types.** `.typr_register_tags` est une liste de tags, sans lien type → constructeur / validateur / coercer. Le registre du §5.3 est à créer côté compilateur (ou à dériver de `typr schema`).
-3. **Erreurs non structurées.** Les validateurs appellent `stop("Validation failed for type User: field 'id' must be of class integer")` : un message texte, sans classe de condition, sans `path`, `expected`, `actual`. Le §8 (erreurs structurées) exige une modification du générateur ; le package ne peut pas le rattraper proprement en analysant les messages.
-4. **Pas de validateur pour un alias scalaire.** Les *champs* sont vérifiés contre leur type complet (unions littérales, raffinements, tableaux, `| na`, enregistrements imbriqués : décisions 0038 et 0039). Mais `type Role <- "admin" | "user"` et `type Age <- int & (>= 0)` ne produisent aucun `validate_Role` / `validate_Age` : seuls les records, data frames et alias de tableaux (`validate_Tags`) en ont. On ne peut donc pas valider une valeur isolée par son nom de type.
-5. **Cas du §9 à documenter, pas un défaut.** `[char]` désigne un vecteur de toute longueur : `"a"` est valide, c'est voulu. `num` accepte les entiers. Les `NA` sont rejetés sauf `| na`. (Le champ optionnel s'écrit `char | na`, pas `char?`, ce qui explique l'erreur de parseur que j'avais rencontrée.)
-6. **Les fonctions générées sont chargées avec tout `std.R`** (génériques `add`, `map`, `filter`, `sum`, `t`, etc. dans `generic_functions.R`). Un package de contrats qui reprend ces fichiers hérite de ce bruit et de ses risques de collision de noms avec base R.
+1. **No coercion function generated.** The RFC (§1, §4.3) supposes "generated coercion functions". Only `as.User` exists, which validates without converting : `as.User(list(id = "42", ...))` fails (`field 'id' must be of class integer`). `coerce()` cannot therefore be a simple delegate : either a compiler evolution is needed, or a coercion rule described in the schema.
 
-## 3. Ce qui est déjà exploitable
+2. **No type registry.** `.typr_register_tags` is a list of tags, without a type → constructor / validator / coercer link. The §5.3 registry needs to be created on the compiler side (or derived from `typr schema`).
 
-- `typr schema` fournit l'« information sémantique produite par le compilateur » demandée au §4.4 : `type_info()` et `types()` peuvent s'appuyer dessus, sans analyse textuelle des `.ty`.
-- Les constructeurs et validateurs R générés fonctionnent sans le binaire à l'exécution (§5.4 respecté) : la génération est faite à la compilation.
-- Le nommage est stable et régulier : `<Type>`, `as.<Type>`, `validate_<Type>`.
+3. **Unstructured errors.** Validators call `stop("Validation failed for type User: field 'id' must be of class integer")` : a text message, without condition class, without `path`, `expected`, `actual`. The §8 (structured errors) requires a generator modification ; the package cannot cleanly catch it by analyzing messages.
 
-## 4. Conséquences pour les phases suivantes
+4. **No validator for a scalar alias.** *Fields* are checked against their full type (literal unions, refinements, arrays, `| na`, nested records : decisions 0038 and 0039). But `type Role <- "admin" | "user"` and `type Age <- int & (>= 0)` produce no `validate_Role` / `validate_Age` : only records, data frames and array aliases (`validate_Tags`) have them. An isolated value cannot therefore be validated by its type name.
 
-- **Phase 2 :** `validate()` et `construct()` sont réalisables immédiatement par résolution de nom (`get0("validate_<Type>")`). `coerce()` est bloqué par l'écart 1.
-- **Phase 3 :** le registre peut être généré par le package à partir de `typr schema` (option JSON → R) en attendant un support compilateur (décision D2).
-- **Prérequis compilateur à ouvrir côté TypR** : (a) classe de condition `typr_validation_error` avec `path`/`expected`/`actual` ; (b) validateur pour les alias scalaires ; (c) décision sur la coercion (génération de `coerce_<Type>` ou métadonnée dans le schéma).
+5. **§9 case to document, not a defect.** `[char]` designates a vector of any length : `"a"` is valid, that is intended. `num` accepts integers. `NA` are rejected unless `| na`. (The optional field is written `char | na`, not `char?`, which explains the parse error I had encountered.)
 
-## 5. Points à trancher avec toi
+6. **The generated functions are loaded with all of `std.R`** (generics `add`, `map`, `filter`, `sum`, `t`, etc. in `generic_functions.R`). A contract package reusing these files inherits this noise and its name collision risks with base R.
 
-- **Nom du package :** le projet s'appelle `typrtools` (DESCRIPTION), le RFC propose `typr` (D1). Le CLI s'appelle déjà `typr`, et un package CRAN du même nom risque de prêter à confusion.
-- **Périmètre :** le RFC suppose des évolutions du compilateur (écarts 1 à 4). Veux-tu les traiter dans ce dépôt (si le compilateur y est accessible) ou les limiter au package R avec des contournements ?
+## 3. What is already usable
 
-## 6. Addendum : vérification de l'implémentation du RFC compilateur (`typr-cli 0.7.1`)
+- `typr schema` provides the "semantic information produced by the compiler" requested at §4.4 : `type_info()` and `types()` can rely on it, without textual analysis of `.ty`.
+- The generated R constructors and validators work without the binary at runtime (§5.4 respected) : generation is done at compilation.
+- The naming is stable and regular : `<Type>`, `as.<Type>`, `validate_<Type>`.
 
-Testé sur un projet jetable (`Role`, `Age`, `User` avec `#! coerce`). **Conforme au RFC :** classes de condition (`typr_<kind>_error` + `typr_validation_error`) avec `type/path/kind/expected/actual`, messages inchangés, `validate_Role` / `validate_Age`, `.typr_registry`, `coerce_User`, `typr schema` v2, `typr build --check` (exit 0).
+## 4. Consequences for the following phases
 
-**Écarts constatés (à remonter au compilateur) :**
+- **Phase 2 :** `validate()` and `construct()` are immediately achievable by name resolution (`get0("validate_<Type>")`). `coerce()` is blocked by gap 1.
+- **Phase 3 :** the registry can be generated by the package from `typr schema` (option JSON → R) while waiting for compiler support (decision D2).
+- **Compiler prerequisites to open on the TypR side** : (a) condition class `typr_validation_error` with `path`/`expected`/`actual` ; (b) validator for scalar aliases ; (c) decision on coercion (generation of `coerce_<Type>` or metadata in the schema).
 
-1. **`coerce_User` ne traverse pas les alias.** Avec `age: Age` (`Age <- int & (>= 0)`), `coerce_User(list(age = 3, ...))` échoue en `wrong_class` : `3` n'est pas converti en `3L`. Idem pour `3.5`, qui devrait donner `cannot_convert`, pas `wrong_class`. La table de conversion du RFC §4 ne s'applique qu'aux types de base directs.
-2. **`fields = list()` dans le registre**, pour les records comme pour les alias. Le schéma JSON contient les champs, pas le registre : `type_info()` ne peut pas les lire depuis R.
-3. **`sources = "sha256:"` est vide** dans l'attribut `generator`.
-4. **`expected = "refinement"`** pour une violation de raffinement (le RFC prévoyait `">= 0"`), et le message d'un validateur de valeur nue dit `field ''`.
+## 5. Points to settle with you
 
-## 7. Addendum : vérification du RFC `contract-follow-ups` (`typr-cli 0.7.1`, 2026-12-04)
+- **Package name :** the project is called `typrtools` (DESCRIPTION), the RFC proposes `typr` (D1). The CLI is already called `typr`, and a CRAN package of the same name risks confusion.
+- **Scope :** the RFC supposes compiler evolutions (gaps 1 to 4). Do you want them handled in this repository (if the compiler is accessible there) or limited to the R package with workarounds ?
 
-Les quatre écarts du §6 sont corrigés : `coerce_User` convertit `age = 3` en `3L` à travers `Age` et refuse `3.5` (`typr_cannot_convert_error`), le registre contient les champs (`type`, `optional`, `base`, `enum`, `refine`), `generator$sources` est un hash SHA-256, `expected` vaut `">= 0"` et le message d'une valeur nue dit `value`. `typr build --check` sort 1 quand les sources changent.
+## 6. Addendum : verification of the RFC compiler implementation (`typr-cli 0.7.1`)
 
-**Reste ouvert :**
+Tested on a disposable project (`Role`, `Age`, `User` with `#! coerce`). **RFC-compliant :** condition classes (`typr_<kind>_error` + `typr_validation_error`) with `type/path/kind/expected/actual`, unchanged messages, `validate_Role` / `validate_Age`, `.typr_registry`, `coerce_User`, `typr schema` v2, `typr build --check` (exit 0).
 
-1. **`typr_coerce_each` ne convertit pas les éléments d'un tableau.** `coerce_Batch(list(ages = c("1","2")))` échoue en `wrong_class` : dans `std.R`, `elements[[i]] <- helper(...)` assigne un entier dans le vecteur de caractères d'origine, qui le reconvertit en texte. L'erreur d'élément (`ages[2]`) fonctionne. Correction : travailler sur `as.list(x)` puis simplifier (`unlist`) en fin de boucle.
-2. **Un champ tableau n'a pas son type d'élément dans le registre** : `ages = list(type = "array", optional = FALSE)`, sans `of`, alors que le schéma JSON l'a.
+**Observed gaps (to report to the compiler) :**
+
+1. **`coerce_User` does not traverse aliases.** With `age: Age` (`Age <- int & (>= 0)`), `coerce_User(list(age = 3, ...))` fails with `wrong_class` : `3` is not converted to `3L`. Same for `3.5`, which should give `cannot_convert`, not `wrong_class`. The RFC §4 conversion table applies only to direct base types.
+
+2. **`fields = list()` in the registry**, for records as well as aliases. The JSON schema contains the fields, not the registry : `type_info()` cannot read them from R.
+
+3. **`sources = "sha256:"` is empty** in the `generator` attribute.
+
+4. **`expected = "refinement"`** for a refinement violation (the RFC expected `">= 0"`), and the message of a bare value validator says `field ''`.
+
+## 7. Addendum : verification of the RFC `contract-follow-ups` (`typr-cli 0.7.1`, 2026-12-04)
+
+The four §6 gaps are fixed : `coerce_User` converts `age = 3` to `3L` through `Age` and rejects `3.5` (`typr_cannot_convert_error`), the registry contains the fields (`type`, `optional`, `base`, `enum`, `refine`), `generator$sources` is a SHA-256 hash, `expected` equals `">= 0"` and the message of a bare value says `value`. `typr build --check` exits 1 when sources change.
+
+**Still open :**
+
+1. **`typr_coerce_each` does not convert array elements.** `coerce_Batch(list(ages = c("1","2")))` fails with `wrong_class` : in `std.R`, `elements[[i]] <- helper(...)` assigns an integer into the original character vector, which reconverts it to text. Element error (`ages[2]`) works. Fix : work on `as.list(x)` then simplify (`unlist`) at the end of the loop.
+
+2. **An array field does not have its element type in the registry** : `ages = list(type = "array", optional = FALSE)`, without `of`, whereas the JSON schema has it.

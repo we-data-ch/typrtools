@@ -1,62 +1,8 @@
 # typrtools, written in pure TypR (no `R { }` block).
-# Every R function used is declared with `@name: signature;` at the loosest
-# type that the compiler accepts. Definitions come before their first use:
-# TypR does not hoist.
-
-# ---- base R, declared ----
-@`is.null`: (Any) -> bool;
-@`is.character`: (Any) -> bool;
-@`is.environment`: (Any) -> bool;
-@`is.infinite`: (Any) -> bool;
-@`is.na`: (Any) -> bool;
-@anyNA: (Any) -> bool;
-@isTRUE: (Any) -> bool;
-@identical: (Any, Any) -> bool;
-@nzchar: (Any) -> bool;
-@length: (Any) -> int;
-@stop: (Any) -> Empty;
-@warning: (Any, `call.` : bool) -> Empty;
-@structure: (Any, class: Any) -> Any;
-@list: (...Any) -> Any;
-@c: (...Any) -> Any;
-@append: (Any, Any) -> Any;
-@paste0: (...Any) -> char;
-@paste: (...Any) -> char;
-@sprintf: (...Any) -> char;
-@cat: (...Any) -> Empty;
-@message: (...Any) -> Empty;
-@invisible: (Any) -> Any;
-@`[[`: (Any, Any) -> Any;
-@`[[<-`: (Any, Any, Any) -> Any;
-@`[`: (...Any) -> Any;
-@names: (Any) -> [char];
-@unname: (Any) -> Any;
-@`as.integer`: (Any) -> int;
-@`as.character`: (Any) -> Any;
-@get0: (Any, envir: Any, mode: Any, inherits: bool) -> Any;
-@attr: (Any, char) -> Any;
-@asNamespace: (Any) -> Any;
-@isNamespace: (Any) -> bool;
-@getNamespaceName: (Any) -> char;
-@requireNamespace: (Any, quietly: bool) -> bool;
-@extern base::loadedNamespaces: () -> [char];
-@topenv: (Any) -> Any;
-@extern base::globalenv: () -> Any;
-@`parent.frame`: () -> Any;
-@lapply: (Any, Any) -> Any;
-@`do.call`: (Any, Any) -> Any;
-@rbind: (...Any) -> Any;
-@`data.frame`: (...Any) -> Any;
-@order: (...Any) -> Any;
-@`dir.exists`: (Any) -> bool;
-@extern base::setwd: (Any) -> Any;
-@system2: (Any, Any, Any, Any, Any) -> Any;
-@`suppressWarnings`: (Any) -> Any;
-@`Sys.which`: (Any) -> Any;
-@extern base::getOption: (char) -> Any;
-@tail: (Any, Any) -> Any;
-@vapply: (...Any) -> Any;
-
+# Base R functions come from TypR's typed standard library. The only local
+# signature left is `system2`, whose stdlib type takes `stdout`/`stderr` as
+# file paths where this code needs `TRUE` to capture both streams.
+# Definitions come before their first use: TypR does not hoist.
 
 # ---- conditions.R ----
 #' @export
@@ -462,6 +408,9 @@ let find_typr <- fn(typr: T = NULL): Any {
 let bad_path <- fn(path: T): Empty {
   abort_typrtools(paste0("`path` is not a directory: ", path), "typrtools_bad_argument", NULL)
 };
+
+# `stdout` and `stderr` are `bool` here (R's capture mode), not file paths.
+@system2: (Any, Any, bool, bool, char) -> Any;
 
 #' @export
 let run_in <- fn(args: T, path: Any, typr: Any): Any {

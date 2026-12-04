@@ -20,6 +20,19 @@ Objects remain native R objects (lists with an S3 class for records): `typrtools
 
 ## Installation
 
+From GitHub:
+
+```r
+# install.packages("pak")
+pak::pak("we-data-ch/typrtools")
+
+# or with remotes
+# install.packages("remotes")
+remotes::install_github("we-data-ch/typrtools")
+
+library(typrtools)
+```
+
 From a local clone of the repository:
 
 ```r
@@ -29,7 +42,7 @@ devtools::install(".")
 library(typrtools)
 ```
 
-No binary is needed to install or load the package. The `typr` compiler is only required when you call `compile_types()` or `check_generated()` on a project that declares types.
+No binary is needed to install or load the package: the generated files are part of the source. The `typr` compiler is only required when you call `compile_types()` or `check_generated()` on a project that declares types — install it from <https://github.com/we-data-ch/typr> and make sure it is on `PATH`, or point `options(typrtools.typr = ...)` at it.
 
 ## Usage
 
@@ -144,7 +157,7 @@ typrtools::check_generated(".")  # FALSE: recompile with compile_types()
 1. TypR declarations (`record`s, aliases, literal unions, refinements, arrays and `| na` fields) are analysed by the compiler.
 2. The compiler generates the corresponding R code and a versioned `.typr_registry` (schema v2) that maps each type to its constructor, validator and optional coercer.
 3. On a call, `typrtools` reads this registry, resolves the type name and delegates to the generated function. No external process is started at this point.
-4. Generated files are part of the package source: installation uses standard `R CMD INSTALL`, with no TypR compilation and no binary.
+4. Generated files are part of the package source: installing `typrtools` (from GitHub or a local clone) uses standard `R CMD INSTALL`, with no TypR compilation and no binary.
 
 ## Known limitations
 

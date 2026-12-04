@@ -1,10 +1,10 @@
-# --- Utilitaires de Typage ---
+# --- Typing Utilities ---
 
-#' @title Ajout d'une structure de classe
+#' @title Class structure addition
 struct <- function(x, new_class, typed_dim = NULL) {
   if (is.null(x)) return(NULL)
   
-  # Fusion propre des classes sans doublons
+  # Clean merge of classes without duplicates
   class(x) <- unique(c(class(x), new_class))
   
   if (!is.null(typed_dim)) {
@@ -14,13 +14,13 @@ struct <- function(x, new_class, typed_dim = NULL) {
   x
 }
 
-#' @title Changement forcé de type
+#' @title Forced type change
 let_type <- function(x, new_class) {
-  # On retire les classes actuelles puis on applique le nouveau constructeur
+  # Remove current classes then apply the new constructor
   unclass(x) |> new_class()
 }
 
-#' @title Fusion shallow pour le spread operator (`{ ...x, a = 1 }`)
+#' @title Shallow merge for the spread operator (`{ ...x, a = 1 }`)
 spread <- function(base, override) {
   out <- base
   for (nm in names(override)) {
@@ -29,7 +29,7 @@ spread <- function(base, override) {
   out
 }
 
-#' @title Fusion explicite/spread pour les constructeurs record (`TypeName:{ ...x }`)
+#' @title Explicit/spread merge for record constructors (`TypeName:{ ...x }`)
 typr_spread_record <- function(explicit, spread) {
   if (is.null(spread)) {
     return(explicit)
@@ -42,14 +42,14 @@ typr_spread_record <- function(explicit, spread) {
   merged
 }
 
-#' @title Contrat de type runtime pour le mode `typr build --checked`
+#' @title Runtime type contract for `typr build --checked` mode
 #'
 #' @description
-#' (soundness_transpilation.md Phase A). Jamais un mode de production : un
-#' oracle sémantique pour lab/ et cases/. `expected` est soit une chaîne
-#' `typeof` simple ("integer"/"double"/"character"/"logical"/"list"), soit
-#' un vecteur de classes nommées (tête = classe canonique, reste = les
-#' variantes acceptées pour un type union).
+#' (soundness_transpilation.md Phase A). Never a production mode: a
+#' semantic oracle for lab/ and cases/. `expected` is either a string
+#' `typeof` simple ("integer"/"double"/"character"/"logical"/"list"), or
+#' a vector of named classes (head = canonical class, rest = the
+#' accepted variants for a union type).
 typr_assert_type <- function(x, expected, loc, what) {
   ok <- if (is.character(expected) && length(expected) > 1L) {
     any(vapply(expected, function(cls) inherits(x, cls), logical(1)))
@@ -71,12 +71,12 @@ typr_assert_type <- function(x, expected, loc, what) {
   x
 }
 
-#' @title Vérifications des types raffinés (`[int] & length(3)`, `int & (> 0)`)
+#' @title Refined type checks (`[int] & length(3)`, `int & (> 0)`)
 #'
 #' @description
-#' Émises par le compilateur seulement là où il n'a pas pu prouver le
-#' raffinement. Elles renvoient `x` pour s'insérer dans n'importe quelle
-#' expression ; `all()`/`isTRUE()` les rendent sûres face aux vecteurs et aux NA.
+#' Emitted by the compiler only where it could not prove the
+#' refinement. They return `x` so they can be inserted into any
+#' expression ; `all()`/`isTRUE()` make them safe against vectors and NA.
 # The "length" of a refined value: the row count of a data frame (its
 # `length()` is the number of columns), `length()` for anything else.
 typr_refine_size <- function(x) if (is.data.frame(x)) nrow(x) else length(x)
@@ -180,7 +180,7 @@ typr_coerce_each <- function(x, helper, type = "", path = "") {
   if (is.data.frame(x)) x else elements
 }
 
-# Préfixe l'échec d'un raffinement par le type et le champ concernés.
+# Prefix a refinement failure with the type and field concerned.
 typr_check_refinement <- function(type, path, expected, what, check, actual = NULL) {
   tryCatch(check, error = function(e) {
     if (is.null(actual)) actual <- ""
@@ -214,7 +214,7 @@ typr_check_fields <- function(x, fields, what) {
   }
 }
 
-# Les valeurs non `NA` d'un champ `T | na`, ou NULL s'il n'y en a aucune.
+# The non-`NA` values of a `T | na` field, or NULL if there are none.
 typr_present <- function(x) {
   if (!is.atomic(x)) return(x)
   x <- x[!is.na(x)]
@@ -223,7 +223,7 @@ typr_present <- function(x) {
 
 typr_unwrap <- function(x) if (inherits(x, "typed_vec")) x$data else x
 
-# Un tableau d'atomiques sous forme de vecteur (`typed_vec` ou liste venue de JSON).
+# An array of atomics as a vector (`typed_vec` or list from JSON).
 typr_atomic <- function(x) {
   x <- typr_unwrap(x)
   if (is.list(x) && all(vapply(x, function(e) is.atomic(e) && length(e) == 1L, logical(1)))) {
@@ -233,7 +233,7 @@ typr_atomic <- function(x) {
   }
 }
 
-# Les enregistrements d'un tableau. Un data frame se contrôle d'un bloc.
+# The records of an array. A data frame is checked as a block.
 typr_elements <- function(x) {
   x <- typr_unwrap(x)
   if (is.data.frame(x)) list(x) else x
@@ -271,7 +271,7 @@ nlevels <- function(a, ...) UseMethod("nlevels")
 validate <- function(x, ...) UseMethod("validate")
 validate.default <- function(x) x
 
-# --- Méthodes par défaut et types de base ---
+# --- Default methods and base types ---
 
 max.default <- function(a, ...) base::max(a, ...)
 min.default <- function(a, ...) base::min(a, ...)
@@ -328,7 +328,7 @@ version.default <- function(x, ...) {
 }
 
 apply.default <- function(X, ...) {
-  # Si MARGIN est présent, c'est probablement un appel à base::apply
+  # If MARGIN is present, it's probably a call to base::apply
   args <- list(...)
   if (is.numeric(X) || is.array(X) || is.matrix(X)) {
     return(do.call(base::apply, c(list(X), args)))
@@ -388,7 +388,7 @@ as.Generic <- function(x) x |> struct(c('Generic', 'Any'))
 # Opérateur de coalescence nulle utilitaire
 `%||%` <- function(a, b) if (!is.null(a)) a else b
 
-# --- Affichage des types de base ---
+# --- Base type printing ---
 
 print.Integer   <- function(x, ...) { cat(unclass(x), fill = TRUE); invisible(x) }
 print.Character <- function(x, ...) { cat(unclass(x), fill = TRUE); invisible(x) }
@@ -434,7 +434,7 @@ typed_vec <- function(..., dim = 0) {
     ))
   }
 
-  # Vérification si tous les éléments sont déjà des typed_vec
+  # Check if all elements are already typed_vec
   all_typed <- vapply(x, inherits, logical(1), what = "typed_vec")
 
   if (all(all_typed)) {
@@ -482,7 +482,7 @@ get.typed_vec <- function(a, name) {
 }
 
 apply.typed_vec <- function(X, FUN, ...) {
-  # Appliquer la fonction à chaque élément de data et ré-emballer
+  # Apply the function to each element of data and re-wrap
   typed_vec(lapply(X$data, FUN, ...))
 }
 
@@ -505,7 +505,7 @@ vec_apply <- function(f, ...) {
     stop("Incompatible vector lengths for recycling")
   }
 
-  # Recyclage des données
+  # Data recycling
   recycled <- lapply(args, function(x) {
     if (length(x) == n) x$data else rep(x$data, length.out = n)
   })
@@ -516,7 +516,7 @@ vec_apply <- function(f, ...) {
     results[[i]] <- do.call(f, elements)
   }
 
-  # Si tous les résultats sont des typed_vec, on les combine
+  # If all results are typed_vec, combine them
   all_typed <- vapply(results, inherits, logical(1), what = "typed_vec")
   
   if (all(all_typed) && length(results) > 0) {
@@ -587,14 +587,14 @@ reduce.typed_vec <- function(vec, f, init = NULL) {
     return(init)
   }
   
-  # Utilisation de la fonction Reduce de base pour plus de robustesse
+  # Use base Reduce for more robustness
   res <- if (is.null(init)) {
     Reduce(f, vec$data)
   } else {
     Reduce(f, vec$data, init = init)
   }
   
-  # Si le résultat est un typed_vec, on extrait la donnée (comportement original)
+  # If the result is a typed_vec, extract the data (original behavior)
   if (inherits(res, "typed_vec")) res <- res$data[[1]]
   
   structure(
@@ -606,9 +606,9 @@ reduce.typed_vec <- function(vec, f, init = NULL) {
 
 sum.default <- function(x, ...) base::sum(x, ...)
 
-# Étape ③ : reduce sur un vecteur atomique nu — résultat scalaire, conforme à
-# la signature `@reduce: ([#N, T], (T, T) -> T) -> T` (contrairement au quirk
-# préexistant de reduce.typed_vec qui ré-emballe dans un typed_vec).
+# Step ③: reduce on a bare atomic vector — scalar result, conforming to
+# the signature `@reduce: ([#N, T], (T, T) -> T) -> T` (unlike the quirk
+# preexisting of reduce.typed_vec that re-wraps in a typed_vec).
 reduce.default <- function(vec, f, init = NULL) {
   vals <- as.list(unclass(vec))
   if (length(vals) == 0) {
@@ -632,8 +632,8 @@ fold.typed_vec <- function(vec, init, f, ...) {
   Reduce(function(acc, x) f(acc, x), vec$data, init)
 }
 
-# Étape ③ : version atomique directe (un scalaire isolé se comporte comme un
-# vecteur de longueur 1, comme avant via le wrap typed_vec).
+# Step ③: direct atomic version (an isolated scalar behaves like a
+# length-1 vector, as before via typed_vec wrapping).
 fold.default <- function(vec, init, f, ...) {
   Reduce(function(acc, el) f(acc, el), as.list(unclass(vec)), init)
 }
@@ -648,8 +648,8 @@ extend.typed_vec <- function(vec, x) {
   )
 }
 
-# Étape ③ : extension d'un vecteur atomique nu — c() strip le boxing de
-# l'élément ajouté, TypR ré-annote depuis le type statique si nécessaire.
+# Step ③: extension of a bare atomic vector — c() strips the boxing of
+# the added element, TypR re-annotates from the static type if necessary.
 extend.default <- function(vec, x) {
   c(vec, x)
 }
@@ -666,7 +666,7 @@ print.typed_vec <- function(x, ...) {
     return(invisible(x))
   }
 
-  # Si pas de dimensions ou 1D, affichage linéaire amélioré
+  # If no dimensions or 1D, improved linear display
   if (is.null(dims) || length(dims) <= 1 || (length(dims) == 1 && dims == 0)) {
     cat("typed_vec [", n, "]\n", sep = "")
     for (i in seq_len(n)) {
@@ -677,9 +677,9 @@ print.typed_vec <- function(x, ...) {
     return(invisible(x))
   }
 
-  # --- Affichage Multidimensionnel ---
+  # --- Multidimensional Display ---
   
-  # Helper pour formater un élément individuel
+  # Helper to format an individual element
   format_el <- function(el) {
     if (is.function(el)) return("<fun>")
     if (inherits(el, "typed_vec")) return(paste0("<vec:", length(el), ">"))
@@ -687,20 +687,20 @@ print.typed_vec <- function(x, ...) {
     if (length(s) > 1) paste0(s[1], "..") else s
   }
 
-  # Helper pour afficher une tranche 2D (Matrice)
+  # Helper to display a 2D slice (Matrix)
   print_slice2d <- function(slice_data, nr, nc, header = "") {
     if (nchar(header) > 0) cat(header, "\n")
     
-    # Pré-formatage pour l'alignement
+    # Pre-formatting for alignment
     formatted <- vapply(slice_data, format_el, character(1))
     
     # Remplissage par ligne (row first)
     mat_form <- matrix(formatted, nrow = nr, ncol = nc, byrow = TRUE)
     
-    # On utilise explicitement base::apply pour éviter le conflit S3
+    # Explicitly use base::apply to avoid S3 conflict
     col_widths <- base::apply(mat_form, 2, function(col) max(nchar(col), 4))
     
-    # En-tête des colonnes
+    # Column header
     cat("     ")
     for (j in 1:nc) {
       cat(sprintf("[%*s,%d]", col_widths[j] - 2, "", j), " ")
@@ -720,15 +720,15 @@ print.typed_vec <- function(x, ...) {
   if (length(dims) == 2) {
     print_slice2d(data, dims[1], dims[2])
   } else {
-    # Pour 3D et plus : on itère sur les dimensions supérieures
+    # For 3D and more: iterate over higher dimensions
     slice_size <- dims[1] * dims[2]
     num_slices <- n / slice_size
     
     high_dims <- dims[3:length(dims)]
     
     for (s in 1:num_slices) {
-      # Calcul des indices pour les dimensions > 2 (basé sur le stockage column-major de R)
-      # On utilise arrayInd pour retrouver les coordonnées multi-D à partir de l'index linéaire
+      # Compute indices for dimensions > 2 (based on R's column-major storage)
+      # Use arrayInd to find multi-D coordinates from linear index
       coords <- arrayInd(s, high_dims)
       header <- paste0(", , ", paste(coords, collapse = ", "))
       
@@ -834,13 +834,13 @@ update.State <- function(s, f, ...) {
 
 version.State <- function(s, ...) s$version
 
-# Étape ③ (unification_arrays.md) : les tableaux d'éléments primitifs sont
-# des vecteurs atomiques R nus. typr_collect est le collecteur commun de
-# map : résultats tous scalaires « strippables » (atomiques, longueur 1, sans
-# classe ou avec seulement le boxing transparent TypR) → vecteur atomique
-# (unlist strip le boxing par élément), sinon typed_vec (records, valeurs à
-# classe porteuse comme factor/alias opaques, éléments vecteurs). Helpers nus
-# sans @signature (même statut que typed_vec/vec_apply/struct : jamais de
+# Step ③ (unification_arrays.md): arrays of primitive elements are
+# bare R atomic vectors. typr_collect is the common collector for
+# map : results all "strippable" scalars (atomics, length 1, without
+# class or with only transparent TypR boxing) → atomic vector
+# (unlist strips per-element boxing), otherwise typed_vec (records, values
+# with carrying class such as factor/opaque aliases, vector elements). Bare
+# helpers without @signature (same status as typed_vec/vec_apply/struct: never
 # stub UseMethod).
 typr_scalar_strippable <- function(el) {
   if (!is.atomic(el) || length(el) != 1L) return(FALSE)
@@ -863,8 +863,8 @@ typr_collect <- function(results, dim = NULL) {
   }
 }
 
-# map composite -> primitif : le type statique du résultat est un tableau
-# atomique, la valeur doit suivre (étape ③).
+# map composite -> primitive: the static result type is an array
+# atomic, the value must follow (step ③).
 map.typed_vec <- function(a, f, ...) {
   typr_collect(lapply(a$data, f), dim = attr(a, "typed_dim"))
 }
@@ -969,10 +969,10 @@ sort.typed_vec <- function(a, ...) {
 
 derive.State <- function(s, f, ...) state(f(s$value))
 
-# --- Interop (Niveau 0) ---
-# to_native: lowering récursif TypR→R plat à la frontière des packages R externes.
-# from_native: lifting R natif→TypR piloté par un descripteur de type ("int","num","char","bool","Any").
-# Ces fonctions sont la fondation du plan d'interop; elles ne modifient pas l'état TypR interne.
+# --- Interop (Level 0) ---
+# to_native: recursive TypR→R flat lowering at the boundary of external R packages.
+# from_native: native R→TypR lifting driven by a type descriptor ("int","num","char","bool","Any").
+# These functions are the foundation of the interop plan; they do not modify TypR internal state.
 
 to_native <- function(x, ...) UseMethod("to_native")
 
@@ -1070,7 +1070,7 @@ from_num.default  <- function(x, ...) Number(as.numeric(x))
 from_char.default <- function(x, ...) Character(as.character(x))
 from_bool.default <- function(x, ...) Boolean(as.logical(x))
 
-# --- Interop (Niveau 2) ---
+# --- Interop (Level 2) ---
 # from_nullable / to_nullable: bridge between R NULL and TypR Option<T>.
 # Use from_nullable when an @extern function may return NULL to represent absence.
 # Use to_nullable when passing an Option<T> to an external function expecting NULL.
