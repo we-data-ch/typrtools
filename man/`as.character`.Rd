@@ -1,0 +1,9 @@
+\name{`as.character`}
+\alias{`as.character`}
+\title{`as.character`}
+\description{`as.character`}
+\usage{`as.character`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{any}

@@ -1,0 +1,9 @@
+\name{nzchar}
+\alias{nzchar}
+\title{nzchar}
+\description{nzchar}
+\usage{nzchar(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

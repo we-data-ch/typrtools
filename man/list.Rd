@@ -1,0 +1,9 @@
+\name{list}
+\alias{list}
+\title{list}
+\description{list}
+\usage{list(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}

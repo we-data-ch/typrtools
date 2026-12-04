@@ -1,0 +1,9 @@
+\name{isTRUE}
+\alias{isTRUE}
+\title{isTRUE}
+\description{isTRUE}
+\usage{isTRUE(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

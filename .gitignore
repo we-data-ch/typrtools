@@ -1,0 +1,13 @@
+.typr_cache/
+.uvr/
+.Rproj.user/
+/.uvr/library/
+/.uvr/activate*
+/.Rprofile
+/.vignettes/
+/context.json
+/TypR/context.json
+/TypR/zoxide.nu
+/uvr.lock
+/uvr.toml
+/zoxide.nu

@@ -1,0 +1,9 @@
+\name{order}
+\alias{order}
+\title{order}
+\description{order}
+\usage{order(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}

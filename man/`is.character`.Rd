@@ -1,0 +1,9 @@
+\name{`is.character`}
+\alias{`is.character`}
+\title{`is.character`}
+\description{`is.character`}
+\usage{`is.character`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

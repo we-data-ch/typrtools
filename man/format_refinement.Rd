@@ -1,0 +1,9 @@
+\name{format_refinement}
+\alias{format_refinement}
+\title{@export}
+\description{@export}
+\usage{format_refinement(r)}
+\arguments{
+  \item{r}{T}
+}
+\value{char}

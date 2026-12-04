@@ -1,0 +1,9 @@
+\name{getOption}
+\alias{getOption}
+\title{getOption}
+\description{getOption}
+\usage{getOption(a)}
+\arguments{
+  \item{a}{char}
+}
+\value{any}

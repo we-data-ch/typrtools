@@ -1,0 +1,9 @@
+\name{rbind}
+\alias{rbind}
+\title{rbind}
+\description{rbind}
+\usage{rbind(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}

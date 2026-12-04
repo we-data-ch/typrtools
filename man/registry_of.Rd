@@ -1,0 +1,9 @@
+\name{registry_of}
+\alias{registry_of}
+\title{@export}
+\description{@export}
+\usage{registry_of(env)}
+\arguments{
+  \item{env}{T}
+}
+\value{any}

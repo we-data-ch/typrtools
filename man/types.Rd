@@ -1,0 +1,9 @@
+\name{types}
+\alias{types}
+\title{@export}
+\description{@export}
+\usage{types(package)}
+\arguments{
+  \item{package}{T}
+}
+\value{any}

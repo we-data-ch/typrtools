@@ -1,0 +1,9 @@
+\name{package_env}
+\alias{package_env}
+\title{@export}
+\description{@export}
+\usage{package_env(package)}
+\arguments{
+  \item{package}{T}
+}
+\value{any}

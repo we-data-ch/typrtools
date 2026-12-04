@@ -1,0 +1,9 @@
+\name{print}
+\alias{print}
+\title{@export}
+\description{@export}
+\usage{print(x)}
+\arguments{
+  \item{x}{TypeInfo}
+}
+\value{any}

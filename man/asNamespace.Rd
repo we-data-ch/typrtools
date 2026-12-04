@@ -1,0 +1,9 @@
+\name{asNamespace}
+\alias{asNamespace}
+\title{asNamespace}
+\description{asNamespace}
+\usage{asNamespace(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{any}

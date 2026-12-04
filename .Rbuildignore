@@ -1,0 +1,14 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^TypR$
+^\.git$
+^\.gitignore$
+^uvr\.toml$
+^uvr\.lock$
+^\.uvr$
+^\.r-version$
+^\.Rprofile$
+^rfcs$
+^decisions$
+^zoxide\.nu$
+^LICENSE\.md$

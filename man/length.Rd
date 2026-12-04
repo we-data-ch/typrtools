@@ -1,0 +1,9 @@
+\name{length}
+\alias{length}
+\title{length}
+\description{length}
+\usage{length(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{int}

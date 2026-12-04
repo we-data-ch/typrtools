@@ -1,0 +1,9 @@
+\name{`is.na`}
+\alias{`is.na`}
+\title{`is.na`}
+\description{`is.na`}
+\usage{`is.na`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

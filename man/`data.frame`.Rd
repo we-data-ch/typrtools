@@ -1,0 +1,9 @@
+\name{`data.frame`}
+\alias{`data.frame`}
+\title{`data.frame`}
+\description{`data.frame`}
+\usage{`data.frame`(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}

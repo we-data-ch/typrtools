@@ -1,0 +1,9 @@
+\name{topenv}
+\alias{topenv}
+\title{topenv}
+\description{topenv}
+\usage{topenv(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{any}

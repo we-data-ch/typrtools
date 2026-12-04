@@ -1,0 +1,9 @@
+\name{isNamespace}
+\alias{isNamespace}
+\title{isNamespace}
+\description{isNamespace}
+\usage{isNamespace(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

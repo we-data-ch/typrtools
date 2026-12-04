@@ -1,0 +1,9 @@
+\name{anyNA}
+\alias{anyNA}
+\title{anyNA}
+\description{anyNA}
+\usage{anyNA(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

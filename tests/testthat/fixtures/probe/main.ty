@@ -1,0 +1,10 @@
+@pub
+type Role <- "admin" | "user";
+@pub
+type Age <- int & (>= 0);
+#! coerce
+@pub
+type User <- list { id: int, role: Role, age: Age, nick: char | na };
+#! coerce
+@pub
+type Batch <- list { ages: [Age], note: char | na };

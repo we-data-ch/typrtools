@@ -1,0 +1,9 @@
+\name{`Sys.which`}
+\alias{`Sys.which`}
+\title{`Sys.which`}
+\description{`Sys.which`}
+\usage{`Sys.which`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{any}

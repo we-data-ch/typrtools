@@ -1,0 +1,9 @@
+\name{vapply}
+\alias{vapply}
+\title{vapply}
+\description{vapply}
+\usage{vapply(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}

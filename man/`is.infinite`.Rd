@@ -1,0 +1,9 @@
+\name{`is.infinite`}
+\alias{`is.infinite`}
+\title{`is.infinite`}
+\description{`is.infinite`}
+\usage{`is.infinite`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

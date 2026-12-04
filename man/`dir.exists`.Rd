@@ -1,0 +1,9 @@
+\name{`dir.exists`}
+\alias{`dir.exists`}
+\title{`dir.exists`}
+\description{`dir.exists`}
+\usage{`dir.exists`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

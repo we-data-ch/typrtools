@@ -1,0 +1,9 @@
+\name{cat}
+\alias{cat}
+\title{cat}
+\description{cat}
+\usage{cat(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{Empty}

@@ -1,0 +1,22 @@
+test_that("compile_types() reports a missing binary", {
+  withr_opt <- options(typrtools.typr = NULL)
+  on.exit(options(withr_opt))
+  expect_error(compile_types(tempdir(), typr = ""), class = "typrtools_no_binary")
+})
+
+test_that("compile_types() and check_generated() drive the compiler", {
+  skip_if(!nzchar(Sys.which("typr")), "typr binary not available")
+  proj <- file.path(tempfile("proj"))
+  dir.create(proj)
+  old <- setwd(proj); on.exit(setwd(old), add = TRUE)
+  base::system2(Sys.which("typr"), c("new", "tmpproj"), stdout = FALSE, stderr = FALSE)
+  setwd(file.path(proj, "tmpproj"))
+  file.copy(test_path("fixtures", "probe", "main.ty"), "TypR/main.ty", overwrite = TRUE)
+  suppressMessages(compile_types("."))
+  expect_true(file.exists("R/typr_registry.R"))
+  expect_true(check_generated("."))
+  cat("\n# stale\n", file = "TypR/main.ty", append = TRUE)
+  cat("@pub\ntype Extra <- list { z: int };\n", file = "TypR/main.ty", append = TRUE)
+  testthat::expect_false(isTRUE(check_generated(".")))
+  expect_error(compile_types("/nonexistent/dir"), class = "typrtools_bad_argument")
+})

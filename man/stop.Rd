@@ -1,0 +1,9 @@
+\name{stop}
+\alias{stop}
+\title{stop}
+\description{stop}
+\usage{stop(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{Empty}

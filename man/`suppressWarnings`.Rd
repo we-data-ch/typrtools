@@ -1,0 +1,9 @@
+\name{`suppressWarnings`}
+\alias{`suppressWarnings`}
+\title{`suppressWarnings`}
+\description{`suppressWarnings`}
+\usage{`suppressWarnings`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{any}

@@ -1,0 +1,9 @@
+\name{`is.environment`}
+\alias{`is.environment`}
+\title{`is.environment`}
+\description{`is.environment`}
+\usage{`is.environment`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{bool}

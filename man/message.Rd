@@ -1,0 +1,9 @@
+\name{message}
+\alias{message}
+\title{message}
+\description{message}
+\usage{message(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{Empty}

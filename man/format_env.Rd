@@ -1,0 +1,9 @@
+\name{format_env}
+\alias{format_env}
+\title{@export}
+\description{@export}
+\usage{format_env(env)}
+\arguments{
+  \item{env}{T}
+}
+\value{char}

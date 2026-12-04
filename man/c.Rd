@@ -1,0 +1,9 @@
+\name{c}
+\alias{c}
+\title{c}
+\description{c}
+\usage{c(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}

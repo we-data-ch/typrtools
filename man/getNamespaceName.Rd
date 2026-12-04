@@ -1,0 +1,9 @@
+\name{getNamespaceName}
+\alias{getNamespaceName}
+\title{getNamespaceName}
+\description{getNamespaceName}
+\usage{getNamespaceName(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{char}

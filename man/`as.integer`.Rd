@@ -1,0 +1,9 @@
+\name{`as.integer`}
+\alias{`as.integer`}
+\title{`as.integer`}
+\description{`as.integer`}
+\usage{`as.integer`(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{int}

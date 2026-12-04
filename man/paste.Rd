@@ -1,0 +1,9 @@
+\name{paste}
+\alias{paste}
+\title{paste}
+\description{paste}
+\usage{paste(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{char}

@@ -1,0 +1,518 @@
+# typrtools, written in pure TypR (no `R { }` block).
+# Every R function used is declared with `@name: signature;` at the loosest
+# type that the compiler accepts. Definitions come before their first use:
+# TypR does not hoist.
+
+# ---- base R, declared ----
+@`is.null`: (Any) -> bool;
+@`is.character`: (Any) -> bool;
+@`is.environment`: (Any) -> bool;
+@`is.infinite`: (Any) -> bool;
+@`is.na`: (Any) -> bool;
+@anyNA: (Any) -> bool;
+@isTRUE: (Any) -> bool;
+@identical: (Any, Any) -> bool;
+@nzchar: (Any) -> bool;
+@length: (Any) -> int;
+@stop: (Any) -> Empty;
+@warning: (Any, `call.` : bool) -> Empty;
+@structure: (Any, class: Any) -> Any;
+@list: (...Any) -> Any;
+@c: (...Any) -> Any;
+@append: (Any, Any) -> Any;
+@paste0: (...Any) -> char;
+@paste: (...Any) -> char;
+@sprintf: (...Any) -> char;
+@cat: (...Any) -> Empty;
+@message: (...Any) -> Empty;
+@invisible: (Any) -> Any;
+@`[[`: (Any, Any) -> Any;
+@`[[<-`: (Any, Any, Any) -> Any;
+@`[`: (...Any) -> Any;
+@names: (Any) -> [char];
+@unname: (Any) -> Any;
+@`as.integer`: (Any) -> int;
+@`as.character`: (Any) -> Any;
+@get0: (Any, envir: Any, mode: Any, inherits: bool) -> Any;
+@attr: (Any, char) -> Any;
+@asNamespace: (Any) -> Any;
+@isNamespace: (Any) -> bool;
+@getNamespaceName: (Any) -> char;
+@requireNamespace: (Any, quietly: bool) -> bool;
+@extern base::loadedNamespaces: () -> [char];
+@topenv: (Any) -> Any;
+@extern base::globalenv: () -> Any;
+@`parent.frame`: () -> Any;
+@lapply: (Any, Any) -> Any;
+@`do.call`: (Any, Any) -> Any;
+@rbind: (...Any) -> Any;
+@`data.frame`: (...Any) -> Any;
+@order: (...Any) -> Any;
+@`dir.exists`: (Any) -> bool;
+@extern base::setwd: (Any) -> Any;
+@system2: (Any, Any, Any, Any, Any) -> Any;
+@`suppressWarnings`: (Any) -> Any;
+@`Sys.which`: (Any) -> Any;
+@extern base::getOption: (char) -> Any;
+@tail: (Any, Any) -> Any;
+@vapply: (...Any) -> Any;
+
+
+# ---- conditions.R ----
+#' @export
+@pub
+let abort_typrtools <- fn(msg: char, cls: Any, type: Any): Empty {
+  stop(structure(list(message = msg, call = NULL, type = type), class = append(cls, c("typrtools_error", "error", "condition"))))
+};
+
+#' @export
+@pub
+let or_else <- fn(a: T, b: Any): Any {
+  if (`is.null`(a)) { b } else { a }
+};
+
+# ---- registry.R ----
+let supported_schema <- 2;
+
+#' @export
+@pub
+let format_env <- fn(env: T): char {
+  if (isNamespace(env)) { paste0("package '", getNamespaceName(env), "'") } else { "the given environment" }
+};
+
+#' @export
+let schema_ok <- fn(gen: T): bool {
+  if (`is.null`(gen)) { false } else { `as.integer`(gen[["schema_version"]]) == supported_schema }
+};
+
+#' @export
+let warn_schema <- fn(env: T): Empty {
+  warning(paste0("the TypR registry of ", format_env(env), " was generated with another schema version; typrtools supports version ", supported_schema, ". Regenerate it with typrtools::compile_types()."), `call.` = false)
+};
+
+#' @export
+let check_schema <- fn(env: T, reg: Any): Any {
+  if (schema_ok(attr(reg, "generator"))) { NULL } else { warn_schema(env) };
+  reg
+};
+
+#' @export
+@pub
+let registry_of <- fn(env: T): Any {
+  let reg <- get0(".typr_registry", envir = env, mode = "any", inherits = false);
+  if (`is.null`(reg)) { NULL } else { check_schema(env, reg) }
+};
+
+#' @export
+let namespace_of <- fn(package: T): Any {
+  if (requireNamespace(package, quietly = true)) { asNamespace(package) } else { abort_typrtools(paste0("package '", package, "' is not installed"), "typrtools_unknown_package", NULL) }
+};
+
+#' @export
+let package_env_name <- fn(package: T): Any {
+  if (`is.character`(package)) { namespace_of(package) } else { abort_typrtools("`package` must be a package name, an environment, or NULL", "typrtools_bad_argument", NULL) }
+};
+
+#' @export
+let package_env_some <- fn(package: T): Any {
+  if (`is.environment`(package)) { package } else { package_env_name(package) }
+};
+
+#' @export
+@pub
+let package_env <- fn(package: T): Any {
+  if (`is.null`(package)) { NULL } else { package_env_some(package) }
+};
+
+#' @export
+let has_registry <- fn(env: T): bool {
+  !`is.null`(get0(".typr_registry", envir = env, mode = "any", inherits = false))
+};
+
+#' @export
+let entry_with_env <- fn(entry: T, env: Any): Any {
+  `[[<-`(entry, "env", env)
+};
+
+#' @export
+let lookup_type <- fn(reg: T, env: Any, type: Any): Any {
+  if (`is.null`(reg[[type]])) { abort_typrtools(paste0("unknown TypR type '", type, "' in ", format_env(env)), "typrtools_unknown_type", type) } else { entry_with_env(reg[[type]], env) }
+};
+
+#' @export
+let lookup_in <- fn(env: T, type: Any): Any {
+  let reg <- registry_of(env);
+  if (`is.null`(reg)) { abort_typrtools(paste0(format_env(env), " has no TypR registry (.typr_registry)"), "typrtools_no_registry", NULL) } else { lookup_type(reg, env, type) }
+};
+
+#' @export
+let check_type_arg <- fn(type: T): Any {
+  if (`is.character`(type) && (length(type) == 1) && !anyNA(type) && nzchar(type)) { NULL } else { abort_typrtools("`type` must be a single type name", "typrtools_bad_argument", NULL) }
+};
+
+#' @export
+let entry_of <- fn(reg: T, env: Any, type: Any): Any {
+  if (`is.null`(reg[[type]])) { NULL } else { entry_with_env(reg[[type]], env) }
+};
+
+#' @export
+let add_entry <- fn(hits: T, ns: Any, entry: Any): Any {
+  if (`is.null`(entry)) { hits } else { `[[<-`(hits, ns, entry) }
+};
+
+# the entry of `type` in the registry of the calling package, or NULL
+#' @export
+let caller_entry <- fn(type: T, caller: Any): Any {
+  let top <- topenv(caller);
+  let usable <- !identical(top, globalenv()) && has_registry(top);
+  if (usable) { entry_of(registry_of(top), top, type) } else { NULL }
+};
+
+#' @export
+let add_hit <- fn(hits: T, ns: Any, type: Any): Any {
+  let nsenv <- asNamespace(ns);
+  if (has_registry(nsenv)) { add_entry(hits, ns, entry_of(registry_of(nsenv), nsenv, type)) } else { hits }
+};
+
+#' @export
+let find_hits <- fn(type: T): Any {
+  let hits: Any <- list();
+  for (ns in loadedNamespaces()) {
+    hits = add_hit(hits, ns, type);
+  };
+  hits
+};
+
+#' @export
+let one_hit <- fn(hits: T, type: Any): Any {
+  if (length(hits) == 1) { hits[[1]] } else { abort_typrtools(paste0("type '", type, "' is declared by several packages (", paste(names(hits), collapse = ", "), "); pass `package =`"), "typrtools_ambiguous_type", type) }
+};
+
+#' @export
+let resolve_loaded <- fn(type: T): Any {
+  let hits <- find_hits(type);
+  if (length(hits) == 0) { abort_typrtools(paste0("unknown TypR type '", type, "': no loaded package declares it"), "typrtools_unknown_type", type) } else { one_hit(hits, type) }
+};
+
+#' @export
+let resolve_global <- fn(type: T, caller: Any): Any {
+  let own <- caller_entry(type, caller);
+  if (`is.null`(own)) { resolve_loaded(type) } else { own }
+};
+
+#' @export
+let resolve_in <- fn(type: T, env: Any, caller: Any): Any {
+  if (`is.null`(env)) { resolve_global(type, caller) } else { lookup_in(env, type) }
+};
+
+#' @export
+@pub
+let resolve_type <- fn(type: T, package: Any, caller: Any): Any {
+  check_type_arg(type);
+  resolve_in(type, package_env(package), caller)
+};
+
+# the generated function named in a registry entry, or a classed error
+#' @export
+let role_hint <- fn(role: char): char {
+  if (role == "coercer") { " (declare it with `#! coerce` in the .ty source)" } else { "" }
+};
+
+#' @export
+let missing_role <- fn(entry: T, role: char): Empty {
+  abort_typrtools(paste0("type '", entry[["name"]], "' has no generated ", role, role_hint(role)), paste0("typrtools_no_", role), entry[["name"]])
+};
+
+#' @export
+let fetch_fn <- fn(entry: T, role: char): Any {
+  get0(entry[[role]], envir = entry[["env"]], mode = "function", inherits = true)
+};
+
+#' @export
+@pub
+let generated_fn <- fn(entry: T, role: char): Any {
+  if (`is.null`(entry[[role]])) { missing_role(entry, role) } else { fetch_fn(entry, role) }
+};
+
+# ---- api.R ----
+#' @export
+@pub
+let validate <- fn(x: T, type: Any, package: Any = NULL): T {
+  let entry <- resolve_type(type, package, `parent.frame`());
+  `do.call`(generated_fn(entry, "validator"), list(x));
+  x
+};
+
+#' @export
+@pub
+let coerce <- fn(x: T, type: Any, package: Any = NULL): Any {
+  let entry <- resolve_type(type, package, `parent.frame`());
+  `do.call`(generated_fn(entry, "coercer"), list(x))
+};
+
+# `fields` is the list of arguments of the generated constructor: TypR has no
+# `...` parameter, so `construct("User", id = 1L)` became `construct("User", list(id = 1L))`.
+#' @export
+@pub
+let construct <- fn(type: T, fields: Any = list(), package: Any = NULL): Any {
+  let entry <- resolve_type(type, package, `parent.frame`());
+  `do.call`(generated_fn(entry, "constructor"), fields)
+};
+
+# ---- types() ----
+#' @export
+let as_na_char <- fn(): Any {
+  `as.character`(NA)
+};
+
+#' @export
+let entry_row <- fn(e: T): Any {
+  `data.frame`(
+    name = e[["name"]],
+    kind = e[["kind"]],
+    package = or_else(e[["package"]], as_na_char()),
+    validator = or_else(e[["validator"]], as_na_char()),
+    coercer = or_else(e[["coercer"]], as_na_char()),
+    stringsAsFactors = false
+  )
+};
+
+#' @export
+let no_registry <- fn(env: T): Empty {
+  abort_typrtools(paste0(format_env(env), " has no TypR registry (.typr_registry)"), "typrtools_no_registry", NULL)
+};
+
+#' @export
+let env_rows <- fn(env: T): Any {
+  let reg <- registry_of(env);
+  if (`is.null`(reg)) { no_registry(env) } else { unname(lapply(reg, entry_row)) }
+};
+
+#' @export
+let add_registry_env <- fn(envs: T, env: Any): Any {
+  if (has_registry(env)) { append(envs, list(env)) } else { envs }
+};
+
+#' @export
+let loaded_with_registry <- fn(): Any {
+  let envs: Any <- list();
+  for (ns in loadedNamespaces()) {
+    envs = add_registry_env(envs, asNamespace(ns));
+  };
+  envs
+};
+
+#' @export
+let selected_envs <- fn(package: T): Any {
+  if (`is.null`(package)) { loaded_with_registry() } else { list(package_env(package)) }
+};
+
+#' @export
+let all_rows <- fn(envs: T): Any {
+  `do.call`(c, lapply(envs, env_rows))
+};
+
+#' @export
+let empty_types <- fn(): Any {
+  `data.frame`(name = character(), kind = character(), package = character(), validator = character(), coercer = character(), stringsAsFactors = false)
+};
+
+#' @export
+let sorted_types <- fn(rows: T): Any {
+  let out <- `do.call`(rbind, rows);
+  `[`(out, order(out[["package"]], out[["name"]]), true, drop = false)
+};
+
+#' @export
+@pub
+let types <- fn(package: T = NULL): Any {
+  let rows <- all_rows(selected_envs(package));
+  if (length(rows) == 0) { empty_types() } else { sorted_types(rows) }
+};
+
+# ---- type_info() and its print method ----
+type TypeInfo <- list { name: char };
+
+#' @export
+@pub
+let type_info <- fn(type: T, package: Any = NULL): Any {
+  let entry <- resolve_type(type, package, `parent.frame`());
+  structure(`[[<-`(entry, "env", NULL), class = c("TypeInfo", "typrtools_type_info"))
+};
+
+#' @export
+let if_open <- fn(open: T, strict: Any, loose: Any): Any {
+  if (isTRUE(open)) { strict } else { loose }
+};
+
+#' @export
+let bound_text <- fn(v: T, open: Any, strict: Any, loose: Any): Any {
+  if (`is.null`(v) || `is.infinite`(v)) { NULL } else { paste0(if_open(open, strict, loose), v) }
+};
+
+#' @export
+@pub
+let format_refinement <- fn(r: T): char {
+  let lo <- bound_text(r[["lo"]], r[["lo_open"]], "> ", ">= ");
+  let hi <- bound_text(r[["hi"]], r[["hi_open"]], "< ", "<= ");
+  paste(append(lo, hi), collapse = " & ")
+};
+
+#' @export
+let with_base <- fn(shown: T, f: Any): Any {
+  if (!`is.null`(f[["base"]]) && !identical(f[["base"]], shown)) { paste0(shown, " = ", f[["base"]]) } else { shown }
+};
+
+#' @export
+let with_enum <- fn(shown: T, f: Any): Any {
+  if (`is.null`(f[["enum"]])) { shown } else { paste0(shown, " (", paste0("\"", f[["enum"]], "\"", collapse = " | "), ")") }
+};
+
+#' @export
+let with_refine <- fn(shown: T, f: Any): Any {
+  if (`is.null`(f[["refine"]])) { shown } else { paste0(shown, " (", format_refinement(f[["refine"]]), ")") }
+};
+
+#' @export
+let with_optional <- fn(shown: T, f: Any): Any {
+  if (isTRUE(f[["optional"]])) { paste0(shown, " | na") } else { shown }
+};
+
+#' @export
+let as_char <- fn(x: T): Any {
+  paste0(x)
+};
+
+#' @export
+let describe_type <- fn(f: T): Any {
+  let shown <- as_char(or_else(f[["type"]], "?"));
+  with_optional(with_refine(with_enum(with_base(shown, f), f), f), f)
+};
+
+#' @export
+let print_role <- fn(x: T, role: Any): Empty {
+  cat(sprintf("  %-12s %s\n", paste0(role, ":"), or_else(x[[role]], "-")))
+};
+
+#' @export
+let field_of <- fn(x: T, nm: Any): Any {
+  `[[`(x[["fields"]], nm)
+};
+
+#' @export
+let print_field <- fn(x: T, nm: Any): Empty {
+  cat("    ", nm, ": ", describe_type(field_of(x, nm)), "\n", sep = "")
+};
+
+#' @export
+let print_fields <- fn(x: T): Empty {
+  cat("  fields:\n");
+  for (nm in names(x[["fields"]])) {
+    print_field(x, nm);
+  };
+};
+
+#' @export
+let print_base <- fn(x: T): Empty {
+  if (!`is.null`(x[["base"]])) { cat("  ", describe_type(x), "\n", sep = "") } else { cat("") }
+};
+
+#' @export
+let print_body <- fn(x: T): Empty {
+  if (length(x[["fields"]]) > 0) { print_fields(x) } else { print_base(x) }
+};
+
+#' @export
+let as_any <- fn(x: T): Any {
+  x
+};
+
+#' @export
+@pub
+let print <- fn(x: TypeInfo): Any {
+  let i <- as_any(x);
+  cat("<TypR type> ", i[["name"]], " (", i[["kind"]], ")\n", sep = "");
+  cat("  package:     ", or_else(i[["package"]], "<unknown>"), "\n", sep = "");
+  for (role in c("constructor", "validator", "coercer")) {
+    print_role(i, role);
+  };
+  print_body(i);
+  invisible(i)
+};
+
+# ---- compile.R ----
+#' @export
+let no_binary <- fn(): Empty {
+  abort_typrtools("the `typr` binary was not found. Install it, or set options(typrtools.typr = \"/path/to/typr\").", "typrtools_no_binary", NULL)
+};
+
+#' @export
+let binary_or_abort <- fn(typr: T): Any {
+  if (nzchar(typr)) { typr } else { no_binary() }
+};
+
+# the explicit `typr`, then options(typrtools.typr), then the PATH
+#' @export
+@pub
+let find_typr <- fn(typr: T = NULL): Any {
+  binary_or_abort(or_else(typr, or_else(getOption("typrtools.typr"), `Sys.which`("typr"))))
+};
+
+#' @export
+let bad_path <- fn(path: T): Empty {
+  abort_typrtools(paste0("`path` is not a directory: ", path), "typrtools_bad_argument", NULL)
+};
+
+#' @export
+let run_in <- fn(args: T, path: Any, typr: Any): Any {
+  let old <- setwd(path);
+  let out <- `suppressWarnings`(system2(typr, args, true, true, ""));
+  setwd(old);
+  list(status = or_else(attr(out, "status"), 0), output = `as.character`(out))
+};
+
+# Run `typr <args>` in `path`. Arguments are passed as a vector to the process.
+#' @export
+@pub
+let run_typr <- fn(args: T, path: Any, typr: Any): Any {
+  if (`dir.exists`(path)) { run_in(args, path, typr) } else { bad_path(path) }
+};
+
+#' @export
+let compile_error <- fn(what: char, res: Any): Empty {
+  stop(structure(list(message = paste(append(what, res[["output"]]), collapse = "\n"), call = NULL, type = NULL, output = res[["output"]]), class = c("typrtools_compile_error", "typrtools_error", "error", "condition")))
+};
+
+#' @export
+let compile_done <- fn(res: T): Any {
+  message(paste(tail(res[["output"]], 1)));
+  invisible(res[["output"]])
+};
+
+#' @export
+let compile_result <- fn(res: T): Any {
+  if (`as.integer`(res[["status"]]) == 0) { compile_done(res) } else { compile_error("`typr build` failed:", res) }
+};
+
+#' @export
+@pub
+let compile_types <- fn(path: T = ".", typr: Any = NULL): Any {
+  compile_result(run_typr("build", path, find_typr(typr)))
+};
+
+#' @export
+let check_differs <- fn(status: int, res: Any): Any {
+  if (status == 1) { structure(false, output = res[["output"]]) } else { compile_error("`typr build --check` failed:", res) }
+};
+
+#' @export
+let check_result <- fn(res: T): Any {
+  let status <- `as.integer`(res[["status"]]);
+  if (status == 0) { true } else { check_differs(status, res) }
+};
+
+#' @export
+@pub
+let check_generated <- fn(path: T = ".", typr: Any = NULL): Any {
+  check_result(run_typr(c("build", "--check"), path, find_typr(typr)))
+};

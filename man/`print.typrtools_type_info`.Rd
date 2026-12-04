@@ -1,0 +1,9 @@
+\name{`print.typrtools_type_info`}
+\alias{`print.typrtools_type_info`}
+\title{`print.typrtools_type_info`}
+\description{`print.typrtools_type_info`}
+\usage{`print.typrtools_type_info`(x)}
+\arguments{
+  \item{x}{T}
+}
+\value{any}

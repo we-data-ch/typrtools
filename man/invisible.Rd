@@ -1,0 +1,9 @@
+\name{invisible}
+\alias{invisible}
+\title{invisible}
+\description{invisible}
+\usage{invisible(a)}
+\arguments{
+  \item{a}{any}
+}
+\value{any}

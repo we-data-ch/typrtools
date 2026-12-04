@@ -1,0 +1,9 @@
+\name{sprintf}
+\alias{sprintf}
+\title{sprintf}
+\description{sprintf}
+\usage{sprintf(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{char}

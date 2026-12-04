@@ -1,0 +1,9 @@
+\name{`[`}
+\alias{`[`}
+\title{`[`}
+\description{`[`}
+\usage{`[`(...)}
+\arguments{
+  \item{...}{any}
+}
+\value{any}
